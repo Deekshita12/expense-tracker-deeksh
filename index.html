@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deekshita's Expenses</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030712;
+            --card: #0f172a;
+            --card-hover: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --border: #1e293b;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --palette: ["#38bdf8", "#818cf8", "#f472b6", "#fbbf24", "#34d399", "#a78bfa"];
+        }
+
+        * { transition: all 0.2s ease; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .app-container { width: 100%; max-width: 1100px; animation: fadeIn 0.8s ease-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+        }
+
+        .logo-wrap { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { 
+            width: 32px; height: 32px; 
+            background: linear-gradient(135deg, var(--accent), #818cf8); 
+            border-radius: 10px; 
+            box-shadow: 0 0 20px var(--accent-glow); 
+        }
+        .logo-text { font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        label { display: block; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; font-weight: 700; letter-spacing: 0.5px; }
+
+        input, select {
+            width: 100%;
+            background: #1e293b;
+            border: 1px solid var(--border);
+            color: white;
+            padding: 14px;
+            border-radius: 14px;
+            box-sizing: border-box;
+            font-size: 0.95rem;
+        }
+
+        /* Fixed Calendar Icon Color */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8) sepia(100%) saturate(5000%) hue-rotate(170deg);
+            cursor: pointer;
+        }
+
+        input:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 4px var(--accent-glow); background: #0f172a; }
+
+        .btn-add {
+            background: var(--accent);
+            color: #020617;
+            border: none;
+            border-radius: 14px;
+            padding: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            align-self: end;
+        }
+
+        .btn-add:hover { transform: translateY(-3px); box-shadow: 0 10px 20px -5px var(--accent-glow); background: #7dd3fc; }
+
+        .dashboard { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; }
+
+        .summary-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(145deg, #0f172a, #1e293b);
+            border: 1px solid var(--accent);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .total-amount { 
+            font-size: 3.8rem; 
+            font-weight: 800; 
+            margin: 10px 0; 
+            color: #fff;
+            text-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+        }
+
+        .table-wrap { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase; padding: 16px; border-bottom: 2px solid var(--border); }
+        td { padding: 20px 16px; border-bottom: 1px solid var(--border); }
+        
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .tag { padding: 6px 14px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; background: #1e293b; color: var(--accent); }
+
+        .del-btn { color: var(--danger); border: none; background: none; cursor: pointer; font-size: 1.2rem; opacity: 0.4; }
+        .del-btn:hover { opacity: 1; transform: scale(1.2); }
+
+        .export-btn {
+            background: rgba(255,255,255,0.05);
+            color: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .export-btn:hover { background: white; color: black; }
+
+        @media (max-width: 900px) { .dashboard { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="logo-wrap">
+            <div class="logo-icon"></div>
+            <div class="logo-text">VAULT PRO</div>
+        </div>
+        <div id="status-chip" style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;">
+            ● PERSISTENCE ENABLED
+        </div>
+    </header>
+
+    <!-- RECORDING PANEL -->
+    <div class="card">
+        <div class="input-grid">
+            <div>
+                <label>Item Description</label>
+                <input id="item" type="text" placeholder="Rent, Coffee, Gym...">
+            </div>
+            <div>
+                <label>Amount (₹)</label>
+                <input id="amount" type="number" placeholder="0">
+            </div>
+            <div>
+                <label>Date</label>
+                <input id="date" type="date">
+            </div>
+            <div>
+                <label>Category</label>
+                <select id="category">
+                    <option value="Food">🍱 Food & Drink</option>
+                    <option value="Travel">✈️ Travel</option>
+                    <option value="Shopping">🛍️ Shopping</option>
+                    <option value="Bills">🧾 Monthly Bills</option>
+                    <option value="Entertainment">🎬 Leisure</option>
+                    <option value="Health">💊 Wellness</option>
+                </select>
+            </div>
+            <button class="btn-add" onclick="addExpense()">+ Add Record</button>
+        </div>
+    </div>
+
+    <!-- ANALYTICS HUB -->
+    <div class="dashboard">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <h3 style="margin:0; font-size: 1.1rem;">Cash Flow Analysis</h3>
+                <select id="chartMode" onchange="render()" style="width: auto; padding: 8px 12px; font-size: 0.8rem;">
+                    <option value="line">Spending Trend</option>
+                    <option value="doughnut">Category Split</option>
+                </select>
+            </div>
+            <canvas id="expenseChart" height="130"></canvas>
+        </div>
+
+        <div class="card summary-card">
+            <label style="color: var(--accent);">Current View Total</label>
+            <div id="totalAmount" class="total-amount">₹0</div>
+            
+            <div style="width: 100%; margin-top: 15px;">
+                <label>Select Timeframe</label>
+                <select id="monthFilter" onchange="render()" style="margin-bottom: 10px;">
+                    <option value="all">Full History</option>
+                    <option value="0">January</option><option value="1">February</option>
+                    <option value="2">March</option><option value="3">April</option>
+                    <option value="4">May</option><option value="5">June</option>
+                    <option value="6">July</option><option value="7">August</option>
+                    <option value="8">September</option><option value="9">October</option>
+                    <option value="10">November</option><option value="11">December</option>
+                </select>
+                <button class="export-btn" onclick="exportData()">📥 Download CSV Report</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOG PANEL -->
+    <div class="card">
+        <h3 style="margin-top: 0;">Transaction History</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th style="width: 40px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="logBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let expenseData = JSON.parse(localStorage.getItem("v_pro_vault") || "[]");
+    document.getElementById('date').valueAsDate = new Date();
+
+    function addExpense() {
+        const item = document.getElementById("item").value.trim();
+        const amount = Number(document.getElementById("amount").value);
+        const date = document.getElementById("date").value;
+        const category = document.getElementById("category").value;
+
+        if (!item || !amount || !date) return alert("Please complete all fields.");
+
+        expenseData.push({ id: Date.now(), item, amount, date, category });
+        update();
+        
+        // Reset Inputs with animation feel
+        document.getElementById("item").value = "";
+        document.getElementById("amount").value = "";
+    }
+
+    function deleteEntry(id) {
+        expenseData = expenseData.filter(e => e.id !== id);
+        update();
+    }
+
+    function update() {
+        localStorage.setItem("v_pro_vault", JSON.stringify(expenseData));
+        render();
+    }
+
+    function exportData() {
+        const month = document.getElementById("monthFilter").value;
+        const filtered = expenseData.filter(e => month === "all" || new Date(e.date).getMonth() == month);
+        
+        if (!filtered.length) return alert("No data to export.");
+
+        let csv = "Date,Description,Category,Amount\n";
+        filtered.forEach(e => csv += `${e.date},"${e.item}",${e.category},${e.amount}\n`);
+        
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Vault_Pro_Report_${new Date().toLocaleDateString()}.csv`;
+        a.click();
+    }
+
+    function render() {
+        const month = document.getElementById("monthFilter").value;
+        const mode = document.getElementById("chartMode").value;
+        const log = document.getElementById("logBody");
+        
+        let total = 0;
+        let chartData = {};
+
+        const filtered = expenseData.filter(e => month === "all" || new Date(e.date).getMonth() == month);
+        const sorted = [...filtered].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        log.innerHTML = sorted.map(e => {
+            total += e.amount;
+            let key = (mode === 'doughnut') ? e.category : e.date;
+            chartData[key] = (chartData[key] || 0) + e.amount;
+
+            return `
+                <tr>
+                    <td style="color:var(--text-dim); font-size:0.85rem;">${e.date}</td>
+                    <td style="font-weight:600;">${e.item}</td>
+                    <td><span class="tag">${e.category}</span></td>
+                    <td style="font-weight:800; color: #fff;">₹${e.amount.toLocaleString()}</td>
+                    <td><button class="del-btn" onclick="deleteEntry(${e.id})">🗑</button></td>
+                </tr>
+            `;
+        }).join('') || '<tr><td colspan="5" style="text-align:center; padding:60px; color:var(--text-dim);">No transactions found.</td></tr>';
+
+        document.getElementById("totalAmount").innerText = "₹" + total.toLocaleString();
+        
+        // Render Chart
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        if (window.vChart) window.vChart.destroy();
+
+        const labels = Object.keys(chartData).sort();
+        const values = labels.map(l => chartData[l]);
+
+        window.vChart = new Chart(ctx, {
+            type: mode,
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: mode === 'doughnut' ? ['#38bdf8', '#818cf8', '#f472b6', '#fbbf24', '#34d399', '#a78bfa'] : 'rgba(56, 189, 248, 0.1)',
+                    borderColor: '#38bdf8',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: mode === 'doughnut', position: 'right', labels: { color: '#f8fafc', padding: 20 } } },
+                scales: mode === 'line' ? {
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+                    x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+                } : {}
+            }
+        });
+    }
+
+    render();
+</script>
+</body>
+</html>
